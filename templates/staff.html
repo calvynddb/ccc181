@@ -10,6 +10,7 @@
       <p class="text-secondary mb-0">Update PC status and type. Call next assigns a free PC that matches the oldest waiting ticket's type.</p>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-3">
+      <a class="btn btn-outline-primary" href="{{ url_for('staff_reports') }}">Reports</a>
       <a class="btn btn-outline-primary" href="{{ url_for('services_list') }}">Manage PC types</a>
       <p class="mb-0 fw-semibold" aria-live="polite">{{ waiting_count }} waiting · {{ held_count }} on hold · {{ called_count }} called · {{ open_pcs }} PCs open</p>
     </div>
@@ -53,7 +54,10 @@
                     <th scope="row">#{{ ticket.id }}</th>
                     <td>{{ ticket.nickname }}</td>
                     <td>{{ ticket.service }}</td>
-                    <td>{% if ticket.status == 'on-hold' %}On hold until {{ ticket.held_until|local }}{% else %}{{ ticket.status }}{% endif %}</td>
+                    <td>
+                      {% if ticket.status == 'on-hold' %}On hold until {{ ticket.held_until|local }}{% else %}{{ ticket.status }}{% endif %}
+                      {% if ticket.waiting_long %}<span class="badge text-bg-warning">Waiting long</span>{% endif %}
+                    </td>
                     <td>{{ ticket.station_id or '—' }}</td>
                     <td>{{ ticket.created_at|local }}</td>
                     <td>
@@ -94,6 +98,9 @@
                 </div>
                 {% if ticket.status == 'on-hold' %}
                   <p class="small text-secondary mb-0">On hold until {{ ticket.held_until|local }} · PC not reserved</p>
+                {% endif %}
+                {% if ticket.waiting_long %}
+                  <p class="mb-2"><span class="badge text-bg-warning">Waiting long</span></p>
                 {% endif %}
                 {% if ticket.status == 'called' %}
                   <div class="d-flex flex-wrap gap-2 mt-3">

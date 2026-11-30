@@ -18,7 +18,13 @@ from flask import (
 )
 from flask_migrate import Migrate
 from models import Service, Station, Ticket, db
-from queries import queue_position, waiting_list
+from queries import (
+    daily_summary,
+    departures_by_type,
+    queue_position,
+    services_today,
+    waiting_list,
+)
 from sqlalchemy import and_, func
 from sqlalchemy.exc import IntegrityError
 
@@ -265,6 +271,16 @@ def staff_dashboard():
         called_count=sum(ticket.status == "called" for ticket in queue),
         held_count=sum(ticket.status == "on-hold" for ticket in queue),
         updated_at=updated_at or datetime.now().astimezone(),
+    )
+
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+        departures=departures_by_type(),
     )
 
 

@@ -68,3 +68,79 @@ PostgreSQL checks used three waiting tickets with identical creation times in on
 | Earlier ticket leaves | Remaining ticket is 1 of 1 and next | HTML shows 1 of 1 and You're next! | Yes |
 
 The existing `ahead` JSON key is derived from the window-function position for waiting tickets. Nonwaiting tickets return NULL for position, total and ahead. Temporary database fixtures were rolled back after verification. The browser refresh logic was checked in Node with mocked DOM and fetch responses.
+
+## Staff reports
+
+Part 4, sub-issue #11, covers FR-04, FR-07 and FR-13. `/staff/reports` shows three tables with captions. The daily summary covers today and the previous six Philippine calendar days. It groups tickets by their join day and counts their current outcomes.
+
+```sql
+WITH daily AS (
+    SELECT (created_at AT TIME ZONE 'Asia/Manila')::date AS day,
+           COUNT(*) AS joined,
+           COUNT(*) FILTER (WHERE status = 'served') AS served,
+           COUNT(*) FILTER (WHERE status = 'no-show') AS no_show,
+           COUNT(*) FILTER (WHERE status = 'left') AS left_queue
+    FROM tickets
+    WHERE (created_at AT TIME ZONE 'Asia/Manila')::date
+          BETWEEN (now() AT TIME ZONE 'Asia/Manila')::date - 6
+              AND (now() AT TIME ZONE 'Asia/Manila')::date
+    GROUP BY 1
+)
+SELECT day, joined, served, no_show, left_queue,
+       ROUND(100.0 * served / joined, 1) AS served_pct
+FROM daily
+ORDER BY day DESC
+```
+
+Today's PC-type report keeps the date condition in the LEFT JOIN and counts ticket IDs so a type with zero tickets displays zero.
+
+```sql
+SELECT s.name, COUNT(t.id) AS tickets,
+       AVG(t.called_at - t.created_at) AS avg_wait
+FROM services s
+LEFT JOIN tickets t ON t.service_id = s.id
+      AND (t.created_at AT TIME ZONE 'Asia/Manila')::date
+          = (now() AT TIME ZONE 'Asia/Manila')::date
+GROUP BY s.id, s.name
+ORDER BY tickets DESC, s.name, s.id
+```
+
+Ethan's report counts explicit departures before service using the day the customer left. The daily summary above associates each departure with the day its ticket joined. Both use the retained `left` status.
+
+```sql
+SELECT (t.left_at AT TIME ZONE 'Asia/Manila')::date AS day,
+       s.name AS service, COUNT(*) AS departures
+FROM tickets t
+JOIN services s ON s.id = t.service_id
+WHERE t.status = 'left'
+  AND (t.left_at AT TIME ZONE 'Asia/Manila')::date
+      BETWEEN (now() AT TIME ZONE 'Asia/Manila')::date - 6
+          AND (now() AT TIME ZONE 'Asia/Manila')::date
+GROUP BY 1, s.id, s.name
+ORDER BY day DESC, s.name, s.id
+```
+
+The dashboard query now includes the following scalar subquery expression. It shows a Waiting long badge for a waiting ticket whose elapsed wait exceeds the average interval before a call. A NULL average produces no badge.
+
+```sql
+t.status = 'waiting' AND t.created_at < now() - (
+    SELECT AVG(called_at - created_at)
+    FROM tickets
+    WHERE called_at IS NOT NULL
+) AS waiting_long
+```
+
+### Expected and actual totals
+
+The expected results below were calculated from five joins: four Standard and one VIP, with two Standard tickets served after waits of two and four minutes and one Standard ticket leaving. A third PC type had no tickets. The checks created these tickets through Join, called and served two through the staff routes, and let one leave through its ticket route. Fixed fixture timestamps made the average reproducible. The report page rendered HTTP 200 with the resulting numbers.
+
+| Query | Expected from fixture counts | Actual | Match? |
+| --- | --- | --- | --- |
+| Daily summary for December 1, 2026 | Joined 5, served 2, no-show 0, left 1, served 40.0% | 5, 2, 0, 1, 40.0% | Yes |
+| Today by PC type | Standard 4, VIP 1, empty type 0 | 4, 1, 0 | Yes |
+| Average called wait | Standard (2 + 4) / 2 = 3 min; other types have no average | 3 min, NULL, NULL | Yes |
+| Ethan's departure report | Standard 1 on the local departure day | Standard 1 on December 1, 2026 | Yes |
+| Long-wait flag before any call | No average, no flags | NULL flags, no badge | Yes |
+| Long-wait flag after calls | Waiting rows flagged when elapsed wait exceeds 3 min | Flags match the comparison | Yes |
+
+Additional checks placed a VIP join one second before Manila midnight and its departure one second after midnight. The daily summary associated it with the previous join day, the departure report associated it with the current departure day, and today's PC-type counts stayed at 4, 1 and 0. An eight-day-old join was excluded from the daily summary. An empty database showed explanatory messages, and types with no called tickets displayed a dash for average wait. All test tables were created in an isolated PostgreSQL schema inside a transaction that was rolled back after verification.
