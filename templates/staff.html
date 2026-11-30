@@ -52,7 +52,7 @@
                   <tr>
                     <th scope="row">#{{ ticket.id }}</th>
                     <td>{{ ticket.nickname }}</td>
-                    <td>{{ ticket.service.name }}</td>
+                    <td>{{ ticket.service }}</td>
                     <td>{% if ticket.status == 'on-hold' %}On hold until {{ ticket.held_until|local }}{% else %}{{ ticket.status }}{% endif %}</td>
                     <td>{{ ticket.station_id or '—' }}</td>
                     <td>{{ ticket.created_at|local }}</td>
@@ -88,7 +88,7 @@
                 <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
                   <div>
                     <h3 class="h5 fw-bold mb-1"><span class="font-mono">#{{ ticket.id }}</span> · {{ ticket.nickname }}</h3>
-                    <p class="small text-secondary mb-0">{{ ticket.service.name }} · PC {{ ticket.station_id or 'not assigned' }} · Joined {{ ticket.created_at|local }}</p>
+                    <p class="small text-secondary mb-0">{{ ticket.service }} · PC {{ ticket.station_id or 'not assigned' }} · Joined {{ ticket.created_at|local }}</p>
                   </div>
                   <span class="badge {{ 'text-bg-warning' if ticket.status == 'waiting' else ('text-bg-info' if ticket.status == 'on-hold' else 'text-bg-primary') }}">{{ ticket.status }}</span>
                 </div>
@@ -131,11 +131,11 @@
         {% if next_ticket %}
           <p class="eyebrow mb-2">Next in order</p>
           <h2 id="call-title" class="h4 fw-bold">#{{ next_ticket.id }} · {{ next_ticket.nickname }}</h2>
-          <p>{{ next_ticket.service.name }}</p>
+          <p>{{ next_ticket.service }}</p>
           {% if free_stations %}
             <form method="post" action="{{ url_for('call_next') }}">
               <input type="hidden" name="service_id" value="{{ next_ticket.service_id }}">
-              <label class="form-label fw-semibold" for="station-id">Assign a free {{ next_ticket.service.name }} PC</label>
+              <label class="form-label fw-semibold" for="station-id">Assign a free {{ next_ticket.service }} PC</label>
               <select class="form-select mb-3" id="station-id" name="station_id" required>
                 {% for station in free_stations %}
                   <option value="{{ station.id }}">{{ station.id }}</option>
@@ -144,7 +144,7 @@
               <button class="btn btn-primary btn-lg w-100 py-3" type="submit">Call next</button>
             </form>
           {% else %}
-            <p class="mb-0">No free {{ next_ticket.service.name }} are available. A matching PC must be free before this ticket can be called.</p>
+            <p class="mb-0">No free {{ next_ticket.service }} are available. A matching PC must be free before this ticket can be called.</p>
           {% endif %}
         {% else %}
           <p class="eyebrow mb-2">Queue action</p>

@@ -18,6 +18,7 @@ from flask import (
 )
 from flask_migrate import Migrate
 from models import Service, Station, Ticket, db
+from queries import waiting_list
 from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
 
@@ -254,14 +255,7 @@ def staff_dashboard():
     if service_id and db.session.get(Service, service_id) is None:
         service_id = None
 
-    statement = (
-        db.select(Ticket)
-        .where(Ticket.status.in_(("waiting", "called", "on-hold")))
-        .order_by(Ticket.created_at, Ticket.id)
-    )
-    if service_id:
-        statement = statement.where(Ticket.service_id == service_id)
-    queue = db.session.scalars(statement).all()
+    queue = waiting_list(service_id or None)
     services = all_services()
     next_ticket = next((ticket for ticket in queue if ticket.status == "waiting"), None)
     stations = db.session.scalars(db.select(Station).order_by(Station.id)).all()
