@@ -14,3 +14,8 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local scratch files and defense preparation
+/tmp/
+/output/
+*[Dd]efense*[Gg]uide*
