@@ -25,8 +25,8 @@
             <span id="ticket-status" class="badge {{ status_classes[ticket.status] }} fs-6">{{ ticket.status }}</span>
           </p>
           {% if ticket.status == "waiting" %}
-            <p id="ticket-position" data-status="waiting" data-ahead="{{ ahead }}" class="h4 fw-semibold mb-0">
-              {% if ahead == 0 %}You're next!{% else %}{{ ahead }} {{ 'person' if ahead == 1 else 'people' }} ahead of you{% endif %}
+            <p id="ticket-position" data-status="waiting" class="h4 fw-semibold mb-0">
+              You are number {{ position }} of {{ in_line }} in line.{% if position == 1 %} You're next!{% endif %}
             </p>
           {% elif ticket.status == "called" %}
             <p id="ticket-position" data-status="called" class="h4 fw-semibold mb-0">Your PC is ready{% if ticket.station_id %}: {{ ticket.station_id }}{% endif %}. Please arrive by {{ ticket.claim_until|local }}. If you miss this deadline, your ticket becomes no-show and the PC is released.</p>

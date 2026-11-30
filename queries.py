@@ -21,3 +21,21 @@ def waiting_list(service_id=None):
     return db.session.execute(
         WAITING_LIST, {"service_id": service_id}
     ).mappings().all()
+
+
+POSITION = text("""
+    WITH line AS (
+        SELECT id,
+               ROW_NUMBER() OVER (PARTITION BY service_id ORDER BY created_at, id) AS position,
+               COUNT(*) OVER (PARTITION BY service_id) AS in_line
+        FROM tickets
+        WHERE status = 'waiting'
+    )
+    SELECT position, in_line FROM line WHERE id = :ticket_id
+""")
+
+
+def queue_position(ticket_id):
+    """Return a waiting ticket's position and line size, or two None values."""
+    row = db.session.execute(POSITION, {"ticket_id": ticket_id}).first()
+    return (row.position, row.in_line) if row else (None, None)

@@ -18,8 +18,8 @@ from flask import (
 )
 from flask_migrate import Migrate
 from models import Service, Station, Ticket, db
-from queries import waiting_list
-from sqlalchemy import and_, func, or_
+from queries import queue_position, waiting_list
+from sqlalchemy import and_, func
 from sqlalchemy.exc import IntegrityError
 
 if sys.version_info.releaselevel != "final":
@@ -137,24 +137,6 @@ def open_pcs_by_type():
         {"name": name, "open_count": count}
         for name, count in db.session.execute(statement)
     ]
-
-
-def people_ahead(ticket):
-    """Count earlier waiting tickets for the same service."""
-    earlier = or_(
-        Ticket.created_at < ticket.created_at,
-        and_(Ticket.created_at == ticket.created_at, Ticket.id < ticket.id),
-    )
-    statement = (
-        db.select(func.count())
-        .select_from(Ticket)
-        .where(
-            Ticket.service_id == ticket.service_id,
-            Ticket.status == "waiting",
-            earlier,
-        )
-    )
-    return db.session.scalar(statement)
 
 
 @app.template_filter("local")
@@ -461,11 +443,13 @@ def service_delete(service_id):
 @app.route("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     current_ticket = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(current_ticket.id)
     return render_template(
         "ticket.html",
         ticket=current_ticket,
         service=current_ticket.service,
-        ahead=people_ahead(current_ticket),
+        position=position,
+        in_line=in_line,
         status_classes={
             "waiting": "text-bg-warning",
             "on-hold": "text-bg-info",
@@ -525,9 +509,12 @@ def resume_queue_place(ticket_id):
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     current_ticket = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(current_ticket.id)
     return {
         "status": current_ticket.status,
-        "ahead": people_ahead(current_ticket),
+        "position": position,
+        "in_line": in_line,
+        "ahead": position - 1 if position is not None else None,
         "station_id": current_ticket.station_id,
         "held_until": local_time(current_ticket.held_until),
         "claim_until": local_time(current_ticket.claim_until),

@@ -44,9 +44,7 @@ if (liveStatus) {
       statusBadge.classList.add(badgeClasses[data.status] || "text-bg-secondary");
 
       if (data.status === "waiting") {
-        position.textContent = data.ahead === 0
-          ? "You're next!"
-          : `${data.ahead} ${data.ahead === 1 ? "person" : "people"} ahead of you`;
+        position.textContent = `You are number ${data.position} of ${data.in_line} in line.${data.position === 1 ? " You're next!" : ""}`;
       } else if (data.status === "called") {
         position.textContent = `Your PC is ready${data.station_id ? `: ${data.station_id}` : ""}. Please arrive by ${data.claim_until}. If you miss this deadline, your ticket becomes no-show and the PC is released.`;
       } else if (data.status === "on-hold") {
