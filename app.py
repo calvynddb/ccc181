@@ -305,7 +305,23 @@ def call_next():
 
 @app.post("/staff/stations/<station_id>/toggle")
 def toggle_station(station_id):
-    station = db.get_or_404(Station, station_id)
+    station = db.session.scalar(
+        db.select(Station)
+        .where(Station.id == station_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if station is None:
+        abort(404)
+    assigned = db.session.scalar(
+        db.select(Ticket.id)
+        .where(Ticket.station_id == station_id, Ticket.status == "called")
+        .limit(1)
+    )
+    if station.status == "busy" and assigned is not None:
+        db.session.rollback()
+        flash("Finish the called ticket before marking this PC free.", "warning")
+        return redirect(url_for("staff_dashboard"))
     station.status = "busy" if station.status == "free" else "free"
     db.session.commit()
     flash(f"{station.id} marked {station.status}.", "info")
