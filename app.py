@@ -17,8 +17,16 @@ from flask import (
     url_for,
 )
 from flask_migrate import Migrate
+from api import api
 from models import Service, Station, Ticket, db
-from sqlalchemy import and_, func, or_
+from queries import (
+    daily_summary,
+    departures_by_type,
+    queue_position,
+    services_today,
+    waiting_list,
+)
+from sqlalchemy import and_, func
 from sqlalchemy.exc import IntegrityError
 
 if sys.version_info.releaselevel != "final":
@@ -38,9 +46,9 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+app.register_blueprint(api)
 
 HOLD_DURATION = timedelta(minutes=10)
-CLAIM_DURATION = timedelta(minutes=5)
 PH_TIME = timezone(timedelta(hours=8))
 
 
@@ -136,24 +144,6 @@ def open_pcs_by_type():
         {"name": name, "open_count": count}
         for name, count in db.session.execute(statement)
     ]
-
-
-def people_ahead(ticket):
-    """Count earlier waiting tickets for the same service."""
-    earlier = or_(
-        Ticket.created_at < ticket.created_at,
-        and_(Ticket.created_at == ticket.created_at, Ticket.id < ticket.id),
-    )
-    statement = (
-        db.select(func.count())
-        .select_from(Ticket)
-        .where(
-            Ticket.service_id == ticket.service_id,
-            Ticket.status == "waiting",
-            earlier,
-        )
-    )
-    return db.session.scalar(statement)
 
 
 @app.template_filter("local")
@@ -254,14 +244,7 @@ def staff_dashboard():
     if service_id and db.session.get(Service, service_id) is None:
         service_id = None
 
-    statement = (
-        db.select(Ticket)
-        .where(Ticket.status.in_(("waiting", "called", "on-hold")))
-        .order_by(Ticket.created_at, Ticket.id)
-    )
-    if service_id:
-        statement = statement.where(Ticket.service_id == service_id)
-    queue = db.session.scalars(statement).all()
+    queue = waiting_list(service_id or None)
     services = all_services()
     next_ticket = next((ticket for ticket in queue if ticket.status == "waiting"), None)
     stations = db.session.scalars(db.select(Station).order_by(Station.id)).all()
@@ -292,6 +275,16 @@ def staff_dashboard():
     )
 
 
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+        departures=departures_by_type(),
+    )
+
+
 @app.post("/staff/call-next")
 def call_next():
     service_id = request.form.get("service_id", type=int)
@@ -300,42 +293,35 @@ def call_next():
         flash("Choose a valid PC type before calling the next ticket.", "warning")
         return redirect(url_for("staff_dashboard"))
 
-    station = db.session.scalar(
-        db.select(Station)
-        .where(Station.id == station_id, Station.service_id == service_id)
-        .with_for_update()
-    )
-    if station is None or station.status != "free":
-        db.session.rollback()
+    next_ticket, conflict = assign_next_ticket(service_id, station_id)
+    if conflict == "station_unavailable":
         flash("Choose a free PC of the same type as the waiting ticket.", "warning")
-        return redirect(url_for("staff_dashboard", service_id=service_id))
-
-    statement = (
-        db.select(Ticket)
-        .where(Ticket.status == "waiting", Ticket.service_id == service_id)
-        .order_by(Ticket.created_at, Ticket.id)
-        .limit(1)
-        .with_for_update(skip_locked=True)
-    )
-    next_ticket = db.session.scalar(statement)
-    if next_ticket is None:
-        db.session.rollback()
+    elif conflict == "empty_queue":
         flash("There are no waiting tickets for this PC type.", "info")
     else:
-        called_at = datetime.now().astimezone()
-        next_ticket.status = "called"
-        next_ticket.station = station
-        next_ticket.called_at = called_at
-        next_ticket.claim_until = called_at + CLAIM_DURATION
-        station.status = "busy"
-        db.session.commit()
-        flash(f"Ticket #{next_ticket.id} called to {station.id}.", "success")
+        flash(f"Ticket #{next_ticket.id} called to {station_id}.", "success")
     return redirect(url_for("staff_dashboard", service_id=service_id))
 
 
 @app.post("/staff/stations/<station_id>/toggle")
 def toggle_station(station_id):
-    station = db.get_or_404(Station, station_id)
+    station = db.session.scalar(
+        db.select(Station)
+        .where(Station.id == station_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if station is None:
+        abort(404)
+    assigned = db.session.scalar(
+        db.select(Ticket.id)
+        .where(Ticket.station_id == station_id, Ticket.status == "called")
+        .limit(1)
+    )
+    if station.status == "busy" and assigned is not None:
+        db.session.rollback()
+        flash("Finish the called ticket before marking this PC free.", "warning")
+        return redirect(url_for("staff_dashboard"))
     station.status = "busy" if station.status == "free" else "free"
     db.session.commit()
     flash(f"{station.id} marked {station.status}.", "info")
@@ -460,18 +446,20 @@ def service_delete(service_id):
         return redirect(url_for("services_list"))
     db.session.delete(service)
     db.session.commit()
-    flash(f"Service “{service.name}” deleted.", "warning")
+    flash(f"PC type “{service.name}” deleted.", "warning")
     return redirect(url_for("services_list"))
 
 
 @app.route("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     current_ticket = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(current_ticket.id)
     return render_template(
         "ticket.html",
         ticket=current_ticket,
         service=current_ticket.service,
-        ahead=people_ahead(current_ticket),
+        position=position,
+        in_line=in_line,
         status_classes={
             "waiting": "text-bg-warning",
             "on-hold": "text-bg-info",
@@ -531,9 +519,12 @@ def resume_queue_place(ticket_id):
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     current_ticket = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(current_ticket.id)
     return {
         "status": current_ticket.status,
-        "ahead": people_ahead(current_ticket),
+        "position": position,
+        "in_line": in_line,
+        "ahead": position - 1 if position is not None else None,
         "station_id": current_ticket.station_id,
         "held_until": local_time(current_ticket.held_until),
         "claim_until": local_time(current_ticket.claim_until),

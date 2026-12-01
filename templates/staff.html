@@ -5,11 +5,11 @@
 <section>
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
-      <p class="eyebrow mb-2">Arena · Operations</p>
       <h1 class="display-5 fw-bold mb-1">Staff dashboard</h1>
-      <p class="text-secondary mb-0">Update PC status and type. Call next assigns a free PC that matches the oldest waiting ticket's type.</p>
+      <p class="text-secondary mb-0">Choose a free PC to call the next customer in line.</p>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-3">
+      <a class="btn btn-outline-primary" href="{{ url_for('staff_reports') }}">Reports</a>
       <a class="btn btn-outline-primary" href="{{ url_for('services_list') }}">Manage PC types</a>
       <p class="mb-0 fw-semibold" aria-live="polite">{{ waiting_count }} waiting · {{ held_count }} on hold · {{ called_count }} called · {{ open_pcs }} PCs open</p>
     </div>
@@ -52,8 +52,11 @@
                   <tr>
                     <th scope="row">#{{ ticket.id }}</th>
                     <td>{{ ticket.nickname }}</td>
-                    <td>{{ ticket.service.name }}</td>
-                    <td>{% if ticket.status == 'on-hold' %}On hold until {{ ticket.held_until|local }}{% else %}{{ ticket.status }}{% endif %}</td>
+                    <td>{{ ticket.service }}</td>
+                    <td>
+                      {% if ticket.status == 'on-hold' %}On hold until {{ ticket.held_until|local }}{% else %}{{ ticket.status }}{% endif %}
+                      {% if ticket.waiting_long %}<span class="badge text-bg-warning">Waiting long</span>{% endif %}
+                    </td>
                     <td>{{ ticket.station_id or '—' }}</td>
                     <td>{{ ticket.created_at|local }}</td>
                     <td>
@@ -69,7 +72,7 @@
                           </form>
                         </div>
                       {% elif ticket.status == 'on-hold' %}
-                        <span class="text-secondary">Not ready to call · PC not reserved</span>
+                        <span class="text-secondary">On hold, so no PC is reserved</span>
                       {% else %}
                         <span class="text-secondary">Waiting for a PC</span>
                       {% endif %}
@@ -88,12 +91,15 @@
                 <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
                   <div>
                     <h3 class="h5 fw-bold mb-1"><span class="font-mono">#{{ ticket.id }}</span> · {{ ticket.nickname }}</h3>
-                    <p class="small text-secondary mb-0">{{ ticket.service.name }} · PC {{ ticket.station_id or 'not assigned' }} · Joined {{ ticket.created_at|local }}</p>
+                    <p class="small text-secondary mb-0">{{ ticket.service }} · PC {{ ticket.station_id or 'not assigned' }} · Joined {{ ticket.created_at|local }}</p>
                   </div>
                   <span class="badge {{ 'text-bg-warning' if ticket.status == 'waiting' else ('text-bg-info' if ticket.status == 'on-hold' else 'text-bg-primary') }}">{{ ticket.status }}</span>
                 </div>
                 {% if ticket.status == 'on-hold' %}
-                  <p class="small text-secondary mb-0">On hold until {{ ticket.held_until|local }} · PC not reserved</p>
+                  <p class="small text-secondary mb-0">On hold until {{ ticket.held_until|local }}</p>
+                {% endif %}
+                {% if ticket.waiting_long %}
+                  <p class="mb-2"><span class="badge text-bg-warning">Waiting long</span></p>
                 {% endif %}
                 {% if ticket.status == 'called' %}
                   <div class="d-flex flex-wrap gap-2 mt-3">
@@ -107,7 +113,7 @@
                     </form>
                   </div>
                 {% elif ticket.status == 'on-hold' %}
-                  <p class="small text-secondary mb-0 mt-2">Not ready to call. Other waiting tickets can be called.</p>
+                  <p class="small text-secondary mb-0 mt-2">You can call other customers while this place is on hold.</p>
                 {% else %}
                   <p class="small text-secondary mb-0 mt-2">Waiting for a PC</p>
                 {% endif %}
@@ -129,13 +135,12 @@
     <div class="col-12 col-xl-5 order-1 order-xl-2 d-flex flex-column">
       <section class="call-panel order-1 order-xl-2 p-3 p-lg-4 mb-4" aria-labelledby="call-title">
         {% if next_ticket %}
-          <p class="eyebrow mb-2">Next in order</p>
           <h2 id="call-title" class="h4 fw-bold">#{{ next_ticket.id }} · {{ next_ticket.nickname }}</h2>
-          <p>{{ next_ticket.service.name }}</p>
+          <p>{{ next_ticket.service }}</p>
           {% if free_stations %}
             <form method="post" action="{{ url_for('call_next') }}">
               <input type="hidden" name="service_id" value="{{ next_ticket.service_id }}">
-              <label class="form-label fw-semibold" for="station-id">Assign a free {{ next_ticket.service.name }} PC</label>
+              <label class="form-label fw-semibold" for="station-id">Choose a free PC</label>
               <select class="form-select mb-3" id="station-id" name="station_id" required>
                 {% for station in free_stations %}
                   <option value="{{ station.id }}">{{ station.id }}</option>
@@ -144,12 +149,11 @@
               <button class="btn btn-primary btn-lg w-100 py-3" type="submit">Call next</button>
             </form>
           {% else %}
-            <p class="mb-0">No free {{ next_ticket.service.name }} are available. A matching PC must be free before this ticket can be called.</p>
+            <p class="mb-0">You can call this customer when a PC of this type becomes free.</p>
           {% endif %}
         {% else %}
-          <p class="eyebrow mb-2">Queue action</p>
           <h2 id="call-title" class="h4 fw-bold">No waiting tickets</h2>
-          <p class="mb-0">When someone joins or resumes a hold, their ticket will be ready to call here.{% if held_count %} {{ held_count }} ticket{% if held_count != 1 %}s are{% else %} is{% endif %} on hold and do not reserve a PC.{% endif %}</p>
+          <p class="mb-0">When someone joins or resumes a hold, their ticket will be ready to call here.{% if held_count %} {{ held_count }} ticket{% if held_count != 1 %}s are{% else %} is{% endif %} on hold, so no PC is reserved for {% if held_count != 1 %}them{% else %}it{% endif %}.{% endif %}</p>
         {% endif %}
       </section>
 
@@ -193,7 +197,7 @@
             </div>
           {% endfor %}
         </div>
-        <p class="form-text mb-0 mt-2">Update whether a PC is free or busy, and assign its Standard or VIP type. Unclassified PCs cannot be assigned to tickets.</p>
+        <p class="form-text mb-0 mt-2">Tap a PC to mark it free or busy, and choose its type before assigning it to a customer.</p>
         <form method="post" action="{{ url_for('station_create') }}" class="row g-2 align-items-end border-top border-warm mt-3 pt-3">
           <div class="col-12 col-sm-5">
             <label for="new-station-id" class="form-label fw-semibold">Add a PC station</label>

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Staff reports · Mito{% endblock %}
+
+{% block content %}
+<section class="mx-auto" style="max-width: 1200px">
+  <header class="section-rule d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <h1 class="display-5 fw-bold mb-1">Staff reports</h1>
+      <p class="text-secondary mb-0">See how many customers joined, were served or left the queue.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="{{ url_for('staff_dashboard') }}">Back to staff dashboard</a>
+  </header>
+
+  <section class="surface-card p-3 p-lg-4 mb-4" aria-labelledby="daily-title">
+    <h2 id="daily-title" class="h4 fw-bold">Last seven days</h2>
+    {% if days %}
+      <div class="table-responsive">
+        <table class="table table-striped align-middle mb-0">
+          <caption>Each row shows the tickets that joined that day and their current status.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Joined</th>
+              <th scope="col">Served</th>
+              <th scope="col">No-show</th>
+              <th scope="col">Left</th>
+              <th scope="col">Served %</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for day in days %}
+              <tr>
+                <th scope="row">{{ day.day }}</th>
+                <td>{{ day.joined }}</td>
+                <td>{{ day.served }}</td>
+                <td>{{ day.no_show }}</td>
+                <td>{{ day.left_queue }}</td>
+                <td>{{ day.served_pct }}%</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-secondary mb-0">Daily totals will appear here when customers join the queue.</p>
+    {% endif %}
+  </section>
+
+  <section class="surface-card p-3 p-lg-4 mb-4" aria-labelledby="types-title">
+    <h2 id="types-title" class="h4 fw-bold">Today by PC type</h2>
+    {% if services %}
+      <div class="table-responsive">
+        <table class="table table-striped align-middle mb-0">
+          <caption>See how many customers joined today and how long they waited to be called.</caption>
+          <thead>
+            <tr>
+              <th scope="col">PC type</th>
+              <th scope="col">Tickets</th>
+              <th scope="col">Average wait</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for service in services %}
+              <tr>
+                <th scope="row">{{ service.name }}</th>
+                <td>{{ service.tickets }}</td>
+                <td>{% if service.avg_wait is not none %}{{ (service.avg_wait.total_seconds() // 60)|int }} min{% else %}—{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-secondary mb-0">Add a PC type to start comparing its queue activity.</p>
+    {% endif %}
+  </section>
+
+  <section class="surface-card p-3 p-lg-4" aria-labelledby="departures-title">
+    <h2 id="departures-title" class="h4 fw-bold">Customers who left before service</h2>
+    {% if departures %}
+      <div class="table-responsive">
+        <table class="table table-striped align-middle mb-0">
+          <caption>See when customers left the queue and which PC type they were waiting for.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day left</th>
+              <th scope="col">PC type</th>
+              <th scope="col">Customers</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for departure in departures %}
+              <tr>
+                <th scope="row">{{ departure.day }}</th>
+                <td>{{ departure.service }}</td>
+                <td>{{ departure.departures }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-secondary mb-0">No customers left the queue in the last seven days.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

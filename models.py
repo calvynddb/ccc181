@@ -8,10 +8,12 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Numeric,
     SmallInteger,
     String,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -80,7 +82,7 @@ class Ticket(db.Model):
     nickname: Mapped[str] = mapped_column(String(24), nullable=False)
     phone: Mapped[str | None] = mapped_column(String(32))
     service_id: Mapped[int] = mapped_column(
-        ForeignKey("services.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("services.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     station_id: Mapped[str | None] = mapped_column(
         ForeignKey("stations.id", ondelete="RESTRICT")
@@ -145,4 +147,9 @@ class Ticket(db.Model):
             "status <> 'no-show' OR hold_expired OR called_at IS NOT NULL",
             name="ck_tickets_no_show_has_reason",
         ),
+        Index(
+            "ix_tickets_waiting", "service_id", "created_at", "id",
+            postgresql_where=text("status = 'waiting'"),
+        ),
+        Index("ix_tickets_created_at", "created_at"),
     )

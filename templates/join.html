@@ -5,7 +5,6 @@
 <section>
   <header class="d-flex flex-wrap justify-content-between align-items-end gap-3 section-rule mb-4 mb-lg-5">
     <div>
-      <p class="eyebrow mb-2">Arena · Tibanga</p>
       <h1 class="display-5 fw-bold mb-1">Join the queue</h1>
       <p class="text-secondary mb-0">Choose a Standard or VIP PC and join its queue.</p>
     </div>
@@ -15,7 +14,7 @@
   <div class="row g-4 g-lg-5">
     <aside class="col-12 col-lg-5">
       <section class="availability-card p-4 p-lg-5 mb-3" aria-labelledby="availability-title">
-        <p class="eyebrow mb-3">PC availability</p>
+
         <h2 id="availability-title" class="h4 fw-bold mb-3">Open PCs by type</h2>
         <div class="d-grid gap-2">
           {% for pc_type in open_pcs_by_type %}
@@ -27,8 +26,8 @@
         <p class="small text-secondary mt-3 mb-0">{{ open_pcs }} of {{ station_count }} PCs open overall</p>
       </section>
       <div class="surface-card p-4">
-        <h2 class="eyebrow text-dark mb-2">How it works</h2>
-        <p class="mb-0 text-secondary">Choose Standard or VIP. Staff update PC availability, assign a matching PC, and call tickets in order.</p>
+        <h2 class="h5 fw-bold mb-2">How it works</h2>
+        <p class="mb-0 text-secondary">Choose your PC type and join the queue so staff can call you when a matching PC is available.</p>
       </div>
     </aside>
 
@@ -72,7 +71,7 @@
                    class="form-control form-control-lg {% if errors.phone %}is-invalid{% endif %}"
                    value="{{ form.get('phone', '') }}"
                    aria-describedby="phone-hint{% if errors.phone %} phone-error{% endif %}">
-            <div id="phone-hint" class="form-text">Only used if staff need to contact you about your place.</div>
+            <div id="phone-hint" class="form-text">Staff can use this to contact you about your place in line.</div>
             {% if errors.phone %}
               <div id="phone-error" class="invalid-feedback">{{ errors.phone }}</div>
             {% endif %}
@@ -80,7 +79,7 @@
 
         <button class="btn btn-primary btn-lg w-100 py-3" type="submit">Join the queue</button>
       </form>
-      <p class="workflow-note p-3 mt-4 mb-0 small">Staff at Arena update which PCs are open and assign one to you before calling your ticket. Mito does not assign PCs automatically.</p>
+      <p class="small text-secondary mt-4 mb-0">Your ticket will show which PC to go to when it's your turn.</p>
     </div>
   </div>
 </section>
