@@ -12,21 +12,21 @@
 
 | ID | Requirement | Priority | Stores data? | Status |
 | --- | --- | --- | --- | --- |
-| FR-01 ★ | A customer can join the queue for one PC using a nickname, an optional phone number, and a selected PC type (Standard or VIP). | Must | Yes | Built (Week 4) · This week (Week 6) |
-| FR-02 | A customer can see their ticket number, current status and number of waiting tickets ahead of them. | Must | Yes | Built (Week 3) · This week (Week 6) |
-| FR-03 ★ | A customer can see how many Standard and VIP PCs are open and when that availability was last updated. | Must | Yes | Built (Week 4) · This week (Week 6) |
-| FR-04 ★ | Staff can view tickets in order, assign a free PC of the matching type to the oldest waiting customer in that type's queue, call that customer, and mark a called ticket served or no-show. | Must | Yes | Built (Week 4) · This week (Week 6) |
-| FR-05 ★ | Staff can mark each PC free or busy, and Mito calculates the open-PC count from those station states. | Must | Yes | Built (Week 3) · This week (Week 6) |
-| FR-06 ★ | A customer with a waiting ticket can hold their place for 10 minutes and resume in their original ticket order before the hold expires. | Must | Yes | Built (Week 3) · This week (Week 6) |
-| FR-07 | A customer can leave the queue, and their ticket is removed from the active queue while its departure status is retained. | Must | Yes | Built (Week 3) · This week (Week 6) |
-| FR-08 ★ | Staff can add and rename a PC type and deactivate it when it is no longer offered. | Must | Yes | Built (Week 4) · This week (Week 6) |
-| FR-09 | Staff can permanently delete a ticket that was created by mistake. | Must | Yes | Built (Week 4) · This week (Week 6) |
+| FR-01 ★ | A customer can join the queue for one PC using a nickname, an optional phone number, and a selected PC type (Standard or VIP). | Must | Yes | Built (Week 4) · Built (Week 6) |
+| FR-02 | A customer can see their ticket number, current status and number of waiting tickets ahead of them. | Must | Yes | Built (Week 3) · Built (Week 6) |
+| FR-03 ★ | A customer can see how many Standard and VIP PCs are open and when that availability was last updated. | Must | Yes | Built (Week 4) · Built (Week 6) |
+| FR-04 ★ | Staff can view tickets in order, assign a free PC of the matching type to the oldest waiting customer in that type's queue, call that customer, and mark a called ticket served or no-show. | Must | Yes | Built (Week 4) · Built (Week 6) |
+| FR-05 ★ | Staff can mark each PC free or busy, and Mito calculates the open-PC count from those station states. | Must | Yes | Built (Week 3) · Built (Week 6) |
+| FR-06 ★ | A customer with a waiting ticket can hold their place for 10 minutes and resume in their original ticket order before the hold expires. | Must | Yes | Built (Week 3) · Built (Week 6) |
+| FR-07 | A customer can leave the queue, and their ticket is removed from the active queue while its departure status is retained. | Must | Yes | Built (Week 3) · Built (Week 6) |
+| FR-08 ★ | Staff can add and rename a PC type and deactivate it when it is no longer offered. | Must | Yes | Built (Week 4) · Built (Week 6) |
+| FR-09 | Staff can permanently delete a ticket that was created by mistake. | Must | Yes | Built (Week 4) · Built (Week 6) |
 | FR-10 ★ | When staff call a customer, My place can show the assigned PC highlighted on a floor map with its floor and position relative to nearby PCs. | Could | Yes | Later |
 | FR-11 | A customer viewing Join sees PC availability and its last-updated time refresh automatically while the page is open. | Should | No | Later |
 | FR-12 | Staff see queue and PC availability updates automatically while the dashboard is open, without losing their PC type filter or an unsubmitted PC selection. | Should | No | Later |
-| FR-13 | Staff can review how many customers leave before being served, grouped by PC type and day. | Could | Yes | This week (Week 6) |
+| FR-13 | Staff can review how many customers leave before being served, grouped by PC type and day. | Could | Yes | Built (Week 6) |
 | FR-14 ★ | Before deciding to come to the café, a customer can see a clearly labeled rough wait estimate. | Won't (this semester) | No | Dropped |
-| FR-15 ★ | After staff assigns a PC and calls a customer, My place shows the exact five-minute response deadline and explains that missing it changes the ticket to no-show and releases the PC. | Should | Yes | Built (Week 4) · This week (Week 6) |
+| FR-15 ★ | After staff assigns a PC and calls a customer, My place shows the exact five-minute response deadline and explains that missing it changes the ticket to no-show and releases the PC. | Should | Yes | Built (Week 4) · Built (Week 6) |
 | FR-16 ★ | Staff can add a PC station with a unique PC ID and PC type, and Mito includes it in the matching availability count and dashboard. | Should | Yes | Built (Week 4) |
 
 FR-15 is a Week 4 addition to make the call outcome clearer for customers who may be away from the café. It has not yet been checked with the person who reviewed the original requirements. The five-minute duration follows the existing Mito design draft; Mito stores the deadline at call time and expires the call when the ticket page or another app request processes it.
@@ -42,7 +42,7 @@ FR-15 is a Week 4 addition to make the call outcome clearer for customers who ma
 | NFR-05 | A keyboard-only user can complete Join and the Staff filter, Call next and Serve flow with visible keyboard focus. | Accessibility | Must |
 | NFR-06 | A malformed Join request is rejected by Flask without saving a ticket, and PostgreSQL constraints reject invalid ticket data. | Data integrity | Must |
 
-Week 6 also verifies NFR-02 and NFR-06 through the API. Their implementation and checks are *This week*.
+Week 6 verified NFR-02 and NFR-06 through concurrent ticket creation and invalid-input checks in the API.
 
 ## MVP
 
