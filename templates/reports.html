@@ -6,7 +6,7 @@
   <header class="section-rule d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
     <div>
       <h1 class="display-5 fw-bold mb-1">Staff reports</h1>
-      <p class="text-secondary mb-0">Daily totals use Philippine time. Served, no-show and left counts reflect each ticket's current status.</p>
+      <p class="text-secondary mb-0">See how many customers joined, were served or left the queue.</p>
     </div>
     <a class="btn btn-outline-primary" href="{{ url_for('staff_dashboard') }}">Back to staff dashboard</a>
   </header>
@@ -16,7 +16,7 @@
     {% if days %}
       <div class="table-responsive">
         <table class="table table-striped align-middle mb-0">
-          <caption>Tickets grouped by the day they joined. Days with tickets appear below.</caption>
+          <caption>Each row shows the tickets that joined that day and their current status.</caption>
           <thead>
             <tr>
               <th scope="col">Day</th>
@@ -42,7 +42,7 @@
         </table>
       </div>
     {% else %}
-      <p class="text-secondary mb-0">No tickets joined in the last seven days. Daily totals will appear as customers join.</p>
+      <p class="text-secondary mb-0">Daily totals will appear here when customers join the queue.</p>
     {% endif %}
   </section>
 
@@ -51,7 +51,7 @@
     {% if services %}
       <div class="table-responsive">
         <table class="table table-striped align-middle mb-0">
-          <caption>Today's joins and average time from joining to being called, including PC types with zero tickets.</caption>
+          <caption>See how many customers joined today and how long they waited to be called.</caption>
           <thead>
             <tr>
               <th scope="col">PC type</th>
@@ -80,7 +80,7 @@
     {% if departures %}
       <div class="table-responsive">
         <table class="table table-striped align-middle mb-0">
-          <caption>Departures during the last seven days, grouped by departure day and PC type.</caption>
+          <caption>See when customers left the queue and which PC type they were waiting for.</caption>
           <thead>
             <tr>
               <th scope="col">Day left</th>

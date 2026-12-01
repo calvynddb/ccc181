@@ -27,7 +27,7 @@
       </section>
       <div class="surface-card p-4">
         <h2 class="h5 fw-bold mb-2">How it works</h2>
-        <p class="mb-0 text-secondary">Choose Standard or VIP. Staff update PC availability, assign a matching PC, and call tickets in order.</p>
+        <p class="mb-0 text-secondary">Choose your PC type and join the queue so staff can call you when a matching PC is available.</p>
       </div>
     </aside>
 
@@ -71,7 +71,7 @@
                    class="form-control form-control-lg {% if errors.phone %}is-invalid{% endif %}"
                    value="{{ form.get('phone', '') }}"
                    aria-describedby="phone-hint{% if errors.phone %} phone-error{% endif %}">
-            <div id="phone-hint" class="form-text">Only used if staff need to contact you about your place.</div>
+            <div id="phone-hint" class="form-text">Staff can use this to contact you about your place in line.</div>
             {% if errors.phone %}
               <div id="phone-error" class="invalid-feedback">{{ errors.phone }}</div>
             {% endif %}
@@ -79,7 +79,7 @@
 
         <button class="btn btn-primary btn-lg w-100 py-3" type="submit">Join the queue</button>
       </form>
-      <p class="small text-secondary mt-4 mb-0">Staff assign an available PC before calling your ticket.</p>
+      <p class="small text-secondary mt-4 mb-0">Your ticket will show which PC to go to when it's your turn.</p>
     </div>
   </div>
 </section>

@@ -446,7 +446,7 @@ def service_delete(service_id):
         return redirect(url_for("services_list"))
     db.session.delete(service)
     db.session.commit()
-    flash(f"Service “{service.name}” deleted.", "warning")
+    flash(f"PC type “{service.name}” deleted.", "warning")
     return redirect(url_for("services_list"))
 
 

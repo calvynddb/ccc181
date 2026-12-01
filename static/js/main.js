@@ -46,16 +46,16 @@ if (liveStatus) {
       if (data.status === "waiting") {
         position.textContent = `You are number ${data.position} of ${data.in_line} in line.${data.position === 1 ? " You're next!" : ""}`;
       } else if (data.status === "called") {
-        position.textContent = `Your PC is ready${data.station_id ? `: ${data.station_id}` : ""}. Please arrive by ${data.claim_until}. If you miss this deadline, your ticket becomes no-show and the PC is released.`;
+        position.textContent = `Please go to ${data.station_id || "your assigned PC"} by ${data.claim_until} so staff can start your session. After this time, the PC will be offered to someone else.`;
       } else if (data.status === "on-hold") {
         position.textContent = `Your place is on hold until ${data.held_until}.`;
       } else if (data.status === "served") {
         position.textContent = `Your session has started${data.station_id ? ` at ${data.station_id}` : ""}`;
       } else {
         if (data.hold_expired) {
-          position.textContent = "Your 10-minute hold expired. Join again when you're ready.";
+          position.textContent = "Your hold has expired, but you can join the queue again whenever you're ready.";
         } else if (data.was_called) {
-          position.textContent = "Your response deadline passed or staff marked this ticket no-show. The assigned PC has been released.";
+          position.textContent = "Your ticket was marked as a no-show and the PC is available to other customers.";
         } else {
           position.textContent = "This ticket is no longer in the queue.";
         }

@@ -221,4 +221,4 @@ Finally, proving that the index helped took more thought than adding the index i
 
 ## Declaration
 
-ChatGPT Codex assisted with implementation, PostgreSQL verification, API collection tests and documentation. The instructor's Week 6 assignment supplied the checkpoint criteria and SQL examples adapted for Mito.
+ChatGPT Codex assisted with implementation, PostgreSQL verification, API collection tests and documentation. Claude Code helped simplify the on-screen wording and retake the app screenshots. The instructor's Week 6 assignment supplied the checkpoint criteria and SQL examples adapted for Mito.

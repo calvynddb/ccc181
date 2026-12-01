@@ -7,7 +7,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
       <div>
     <h1 class="display-5 fw-bold mb-1">Manage PC types</h1>
-        <p class="text-secondary mb-0">Active PC types appear on Join. Stations and tickets stay linked to their type so staff only assign matching PCs.</p>
+        <p class="text-secondary mb-0">Choose which PC types customers can join a queue for.</p>
       </div>
       <a class="btn btn-outline-primary" href="{{ url_for('staff_dashboard') }}">Back to staff dashboard</a>
     </div>
@@ -45,7 +45,7 @@
               <div class="col-12 col-lg-3">
                 <div class="form-check mb-2">
                   <input id="service-active-{{ service.id }}" name="active" class="form-check-input" type="checkbox" {% if service.active %}checked{% endif %}>
-                  <label class="form-check-label" for="service-active-{{ service.id }}">Active on Join form</label>
+                  <label class="form-check-label" for="service-active-{{ service.id }}">Available to customers</label>
                 </div>
               </div>
               <div class="col-12 col-lg-3">
@@ -53,7 +53,7 @@
               </div>
             </form>
             {% if service.tickets or service.stations %}
-              <p class="small text-secondary mb-0">This PC type has linked tickets or stations and cannot be deleted. Deactivate it to stop new joins.</p>
+              <p class="small text-secondary mb-0">To stop new customers choosing this type, uncheck Available to customers and save your changes.</p>
             {% else %}
               <form method="post" action="{{ url_for('service_delete', service_id=service.id) }}" data-confirm="Delete {{ service.name }}? This cannot be undone.">
                 <button class="btn btn-outline-danger" type="submit">Delete PC type</button>

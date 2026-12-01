@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}Mito · Tibanga PC queue{% endblock %}
+{% block title %}Mito · PC queue{% endblock %}
 
 {% block content %}
 <section class="row align-items-center g-4 g-lg-5 py-4 py-lg-5">
   <div class="col-12 col-lg-7">
-    <h1 class="display-3 fw-bold mb-4">Your place in line, made clear.</h1>
-    <p class="lead text-secondary mb-4">Check Standard and VIP PC availability, join as one player, and follow your ticket while staff manage the stations.</p>
+    <h1 class="display-3 fw-bold mb-4">Know your place in line</h1>
+    <p class="lead text-secondary mb-4">Check for an open PC, join the queue and see when it's your turn.</p>
     <a class="btn btn-primary btn-lg px-5 py-3" href="{{ url_for('join_form') }}">Join the queue</a>
-    <p class="small text-secondary mt-3 mb-0">Staff assign each PC and call the next ticket.</p>
+    <p class="small text-secondary mt-3 mb-0">Your ticket will show your assigned PC when staff call you.</p>
   </div>
   <aside class="col-12 col-lg-5">
     <div class="availability-card p-4 p-lg-5">
