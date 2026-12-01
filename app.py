@@ -47,7 +47,6 @@ db.init_app(app)
 migrate = Migrate(app, db)
 
 HOLD_DURATION = timedelta(minutes=10)
-CLAIM_DURATION = timedelta(minutes=5)
 PH_TIME = timezone(timedelta(hours=8))
 
 
@@ -292,36 +291,13 @@ def call_next():
         flash("Choose a valid PC type before calling the next ticket.", "warning")
         return redirect(url_for("staff_dashboard"))
 
-    station = db.session.scalar(
-        db.select(Station)
-        .where(Station.id == station_id, Station.service_id == service_id)
-        .with_for_update()
-    )
-    if station is None or station.status != "free":
-        db.session.rollback()
+    next_ticket, conflict = assign_next_ticket(service_id, station_id)
+    if conflict == "station_unavailable":
         flash("Choose a free PC of the same type as the waiting ticket.", "warning")
-        return redirect(url_for("staff_dashboard", service_id=service_id))
-
-    statement = (
-        db.select(Ticket)
-        .where(Ticket.status == "waiting", Ticket.service_id == service_id)
-        .order_by(Ticket.created_at, Ticket.id)
-        .limit(1)
-        .with_for_update(skip_locked=True)
-    )
-    next_ticket = db.session.scalar(statement)
-    if next_ticket is None:
-        db.session.rollback()
+    elif conflict == "empty_queue":
         flash("There are no waiting tickets for this PC type.", "info")
     else:
-        called_at = datetime.now().astimezone()
-        next_ticket.status = "called"
-        next_ticket.station = station
-        next_ticket.called_at = called_at
-        next_ticket.claim_until = called_at + CLAIM_DURATION
-        station.status = "busy"
-        db.session.commit()
-        flash(f"Ticket #{next_ticket.id} called to {station.id}.", "success")
+        flash(f"Ticket #{next_ticket.id} called to {station_id}.", "success")
     return redirect(url_for("staff_dashboard", service_id=service_id))
 
 
