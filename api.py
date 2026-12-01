@@ -33,6 +33,16 @@ def http_error(error):
     return problem(error.code, error.name)
 
 
+@api.errorhandler(Exception)
+def unexpected_error(error):
+    """Keep failures in Mito's JSON shape, including when Flask runs with --debug."""
+    if isinstance(error, HTTPException):
+        return http_error(error)
+    db.session.rollback()
+    current_app.logger.error("API request failed", exc_info=error)
+    return problem(500, "Something went wrong.")
+
+
 def timestamp(value):
     return value.isoformat() if value is not None else None
 

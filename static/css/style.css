@@ -15,6 +15,10 @@
   --bs-link-hover-color: var(--mito-muted);
 }
 
+html {
+  font-size: clamp(1rem, calc(0.5rem + 0.5556vw), 2rem);
+}
+
 *,
 *::before,
 *::after {
@@ -122,9 +126,17 @@ samp {
 }
 
 main.container-fluid {
-  max-width: 1440px;
+  max-width: 90rem;
   padding-top: clamp(1.5rem, 4vw, 3.5rem) !important;
   padding-bottom: clamp(2rem, 5vw, 4rem) !important;
+}
+
+.page-content {
+  max-width: 68.75rem;
+}
+
+.page-content-wide {
+  max-width: 75rem;
 }
 
 h1,

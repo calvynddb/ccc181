@@ -496,4 +496,4 @@ Import [the Mito Postman collection](week6/mito.postman_collection.json) and set
 
 The collection creates a ticket, reads it, holds and resumes it, calls and serves it, deletes it, checks the 404, and frees its PC. Every endpoint has success and failure assertions. Additional requests verify malformed JSON, invalid fields, an assigned-PC conflict, unknown routes and wrong methods.
 
-The same collection can run with Newman using `newman run docs/week6/mito.postman_collection.json`. The checked run completed 25 requests and 56 assertions with zero failures. [Runner output](week6/test-output.txt) records the run.
+In the Postman desktop app, open the Mito collection, choose Run, select all 25 requests and start one local functional iteration. The verified Collection Runner run completed with 56 passed assertions, zero failures and zero errors. See the [Postman results screenshot](week6/screenshots/collection-runner.png).
