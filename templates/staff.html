@@ -134,23 +134,28 @@
 
     <div class="col-12 col-xl-5 order-1 order-xl-2 d-flex flex-column">
       <section class="call-panel order-1 order-xl-2 p-3 p-lg-4 mb-4" aria-labelledby="call-title">
-        {% if next_ticket %}
-          <h2 id="call-title" class="h4 fw-bold">#{{ next_ticket.id }} · {{ next_ticket.nickname }}</h2>
-          <p>{{ next_ticket.service }}</p>
-          {% if free_stations %}
-            <form method="post" action="{{ url_for('call_next') }}">
-              <input type="hidden" name="service_id" value="{{ next_ticket.service_id }}">
-              <label class="form-label fw-semibold" for="station-id">Choose a free PC</label>
-              <select class="form-select mb-3" id="station-id" name="station_id" required>
-                {% for station in free_stations %}
-                  <option value="{{ station.id }}">{{ station.id }}</option>
-                {% endfor %}
-              </select>
-              <button class="btn btn-primary btn-lg w-100 py-3" type="submit">Call next</button>
-            </form>
-          {% else %}
-            <p class="mb-0">You can call this customer when a PC of this type becomes free.</p>
-          {% endif %}
+        {% if call_options %}
+          <h2 id="call-title" class="h4 fw-bold">Call next</h2>
+          {% for next_ticket, free_stations in call_options %}
+            <div class="{% if not loop.first %}border-top border-warm pt-3 mt-3{% endif %}">
+              <h3 class="h5 fw-bold mb-1">#{{ next_ticket.id }} · {{ next_ticket.nickname }}</h3>
+              <p class="mb-2">{{ next_ticket.service }}</p>
+              {% if free_stations %}
+                <form method="post" action="{{ url_for('call_next') }}">
+                  <input type="hidden" name="service_id" value="{{ next_ticket.service_id }}">
+                  <label class="form-label fw-semibold" for="station-id-{{ next_ticket.service_id }}">Choose a free PC</label>
+                  <select class="form-select mb-3" id="station-id-{{ next_ticket.service_id }}" name="station_id" required>
+                    {% for station in free_stations %}
+                      <option value="{{ station.id }}">{{ station.id }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-primary btn-lg w-100 py-3" type="submit" aria-label="Call next for {{ next_ticket.service }}">Call next</button>
+                </form>
+              {% else %}
+                <p class="mb-0">You can call this customer when a PC of this type becomes free.</p>
+              {% endif %}
+            </div>
+          {% endfor %}
         {% else %}
           <h2 id="call-title" class="h4 fw-bold">No waiting tickets</h2>
           <p class="mb-0">When someone joins or resumes a hold, their ticket will be ready to call here.{% if held_count %} {{ held_count }} ticket{% if held_count != 1 %}s are{% else %} is{% endif %} on hold, so no PC is reserved for {% if held_count != 1 %}them{% else %}it{% endif %}.{% endif %}</p>

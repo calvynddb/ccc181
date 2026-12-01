@@ -146,15 +146,31 @@ The full [expected-versus-actual checks](queries.md) include tied arrival times,
 
 With the oldest ticket locked in connection A, connection B timed out under plain FOR UPDATE and took the next unlocked ticket under SKIP LOCKED. When two staff choose the same PC, the station row lock lets one call succeed and the second request sees the station is busy. See the [two-connection output and competing assignment results](concurrency.md).
 
-The two-session output was:
+The same test in two `psql` sessions, condensed:
 
 ```text
-Connection B FOR UPDATE timed out while A held the oldest ticket (55P03).
-Connection B SKIP LOCKED returned a different ticket.
-Releasing A restored the oldest ticket to the front.
+-- Plain FOR UPDATE
+A=# BEGIN;
+A=# SELECT id FROM tickets WHERE service_id = 1 AND status = 'waiting' ORDER BY created_at, id LIMIT 1 FOR UPDATE;
+ id = 2
+B=# BEGIN;
+B=# SELECT id FROM tickets WHERE service_id = 1 AND status = 'waiting' ORDER BY created_at, id LIMIT 1 FOR UPDATE;
+ (no result after 3 seconds: B is waiting for A)
+A=# COMMIT;
+ id = 2   <- B continues and returns its result
+
+-- FOR UPDATE SKIP LOCKED
+A=# BEGIN;
+A=# SELECT id FROM tickets WHERE service_id = 1 AND status = 'waiting' ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED;
+ id = 2
+B=# BEGIN;
+B=# SELECT id FROM tickets WHERE service_id = 1 AND status = 'waiting' ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED;
+ id = 3   <- returned at once, while A still holds ticket 2
 ```
 
-The final audit also checked the staff station toggle. An active called ticket now prevents staff from freeing its assigned PC. Sequential and concurrent regression checks passed.
+In Mito's setting, a customer pressing Leave or Hold at the moment staff call them was a second race. These web actions now lock the ticket row, so one request finishes before the other can change it. Staff also cannot free a PC while its called ticket is active.
+
+On the Staff page, the All PC types view offers one Call next button per waiting PC type, so a full Standard queue does not block calling a VIP customer.
 
 ## Performance
 
@@ -221,4 +237,4 @@ Finally, proving that the index helped took more thought than adding the index i
 
 ## Declaration
 
-ChatGPT Codex assisted with implementation, PostgreSQL verification, API collection tests and documentation. Claude Code helped simplify the on-screen wording and retake the app screenshots. The instructor's Week 6 assignment supplied the checkpoint criteria and SQL examples adapted for Mito.
+ChatGPT Codex assisted with implementation, PostgreSQL verification, API collection tests and documentation. Claude Code helped simplify the on-screen wording and retake the app screenshots, and to find and fix bugs, including a missing import that broke the web Call next button, unlocked web actions and unhandled invalid input.

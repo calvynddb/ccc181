@@ -32,6 +32,8 @@
             <p id="ticket-position" data-status="on-hold" class="h4 fw-semibold mb-2">Your place is on hold until {{ held_until|local }}.</p>
           {% elif ticket.status == "served" %}
             <p id="ticket-position" data-status="served" class="h4 fw-semibold mb-0">Your session has started{% if ticket.station_id %} at {{ ticket.station_id }}{% endif %}</p>
+          {% elif ticket.status == "left" %}
+            <p id="ticket-position" data-status="left" class="h4 fw-semibold mb-0">You left the queue. You can join again whenever you're ready.</p>
           {% else %}
             <p id="ticket-position" data-status="no-show" class="h4 fw-semibold mb-0">{% if hold_expired %}Your hold has expired, but you can join the queue again whenever you're ready.{% elif ticket.called_at %}Your ticket was marked as a no-show and the PC is available to other customers.{% else %}This ticket is no longer in the queue.{% endif %}</p>
           {% endif %}

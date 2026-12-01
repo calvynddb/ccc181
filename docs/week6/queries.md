@@ -144,3 +144,7 @@ The expected results below were calculated from five joins: four Standard and on
 | Long-wait flag after calls | Waiting rows flagged when elapsed wait exceeds 3 min | Flags match the comparison | Yes |
 
 Additional checks placed a VIP join one second before Manila midnight and its departure one second after midnight. The daily summary associated it with the previous join day, the departure report associated it with the current departure day, and today's PC-type counts stayed at 4, 1 and 0. An eight-day-old join was excluded from the daily summary. An empty database showed explanatory messages, and types with no called tickets displayed a dash for average wait. All test tables were created in an isolated PostgreSQL schema inside a transaction that was rolled back after verification.
+
+### Re-check after the December 2 fix
+
+The committed `app.py` was missing the import that web Call next needs, so the staff-route steps described above could not run on that version. After adding the import, five joins with two web calls and serves and one departure gave joined 5, served 2, no-show 0, left 1 and served 40.0%. Today by PC type showed Standard 4, VIP 1 and the empty type 0, and the departure report showed Standard 1.

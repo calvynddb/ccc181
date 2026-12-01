@@ -26,6 +26,7 @@ from queries import (
     services_today,
     waiting_list,
 )
+from queue_actions import assign_next_ticket
 from sqlalchemy import and_, func
 from sqlalchemy.exc import IntegrityError
 
@@ -50,6 +51,41 @@ app.register_blueprint(api)
 
 HOLD_DURATION = timedelta(minutes=10)
 PH_TIME = timezone(timedelta(hours=8))
+MAX_ID = 2147483647  # largest value a PostgreSQL integer column can hold
+
+
+def db_id(value):
+    """Convert a form or query value to an ID the database can hold."""
+    number = int(value)
+    if not 1 <= number <= MAX_ID:
+        raise ValueError("ID out of range")
+    return number
+
+
+def locked_ticket(ticket_id):
+    """Load and lock a ticket so no other request can change it mid-action."""
+    ticket = db.session.scalar(
+        db.select(Ticket)
+        .where(Ticket.id == ticket_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if ticket is None:
+        abort(404)
+    return ticket
+
+
+def locked_station(station_id):
+    """Load and lock a station."""
+    station = db.session.scalar(
+        db.select(Station)
+        .where(Station.id == station_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if station is None:
+        abort(404)
+    return station
 
 
 @app.cli.command("seed")
@@ -82,6 +118,23 @@ def seed():
 
 
 @app.before_request
+def reject_unstorable_input():
+    """Stop web values PostgreSQL cannot store before a route queries with them."""
+    if request.blueprint == api.name:
+        return  # the API validates its own input and answers in JSON
+    view_args = request.view_args or {}
+    if any(isinstance(value, int) and value > MAX_ID for value in view_args.values()):
+        abort(404)
+    values = [
+        *view_args.values(),
+        *(value for _, value in request.args.items(multi=True)),
+        *(value for _, value in request.form.items(multi=True)),
+    ]
+    if any(isinstance(value, str) and "\x00" in value for value in values):
+        abort(400)
+
+
+@app.before_request
 def expire_ticket_holds():
     now = datetime.now().astimezone()
     expired_tickets = db.session.scalars(
@@ -89,6 +142,8 @@ def expire_ticket_holds():
             Ticket.status == "on-hold",
             Ticket.held_until <= now,
         )
+        .with_for_update(skip_locked=True)
+        .execution_options(populate_existing=True)
     ).all()
     for ticket in expired_tickets:
         ticket.status = "no-show"
@@ -100,11 +155,13 @@ def expire_ticket_holds():
             Ticket.status == "called",
             Ticket.claim_until <= now,
         )
+        .with_for_update(skip_locked=True)
+        .execution_options(populate_existing=True)
     ).all()
     for ticket in expired_calls:
         ticket.status = "no-show"
-        if ticket.station is not None:
-            ticket.station.status = "free"
+        if ticket.station_id is not None:
+            locked_station(ticket.station_id).status = "free"
 
     if expired_tickets or expired_calls:
         db.session.commit()
@@ -177,7 +234,7 @@ def join():
     form = request.form
     nickname = form.get("nickname", "").strip()
     phone = form.get("phone", "").strip()
-    service_id = form.get("service_id", type=int)
+    service_id = form.get("service_id", type=db_id)
     service = db.session.get(Service, service_id) if service_id else None
     errors = {}
 
@@ -240,21 +297,29 @@ def join():
 
 @app.get("/staff")
 def staff_dashboard():
-    service_id = request.args.get("service_id", type=int)
+    service_id = request.args.get("service_id", type=db_id)
     if service_id and db.session.get(Service, service_id) is None:
         service_id = None
 
     queue = waiting_list(service_id or None)
     services = all_services()
-    next_ticket = next((ticket for ticket in queue if ticket.status == "waiting"), None)
     stations = db.session.scalars(db.select(Station).order_by(Station.id)).all()
     open_pcs = sum(station.status == "free" for station in stations)
-    free_stations = [
-        station
-        for station in stations
-        if station.status == "free"
-        and next_ticket is not None
-        and station.service_id == next_ticket.service_id
+    # The oldest waiting ticket of each PC type, with the free PCs it can use.
+    next_tickets = {}
+    for ticket in queue:
+        if ticket.status == "waiting":
+            next_tickets.setdefault(ticket.service_id, ticket)
+    call_options = [
+        (
+            ticket,
+            [
+                station
+                for station in stations
+                if station.status == "free" and station.service_id == ticket.service_id
+            ],
+        )
+        for ticket in next_tickets.values()
     ]
     updated_at = db.session.scalar(db.select(func.max(Station.updated_at)))
     return render_template(
@@ -263,8 +328,7 @@ def staff_dashboard():
         services=services,
         open_pcs_by_type=open_pcs_by_type(),
         selected=service_id,
-        next_ticket=next_ticket,
-        free_stations=free_stations,
+        call_options=call_options,
         stations=stations,
         open_pcs=open_pcs,
         unclassified_pcs=sum(station.service_id is None for station in stations),
@@ -287,7 +351,7 @@ def staff_reports():
 
 @app.post("/staff/call-next")
 def call_next():
-    service_id = request.form.get("service_id", type=int)
+    service_id = request.form.get("service_id", type=db_id)
     station_id = request.form.get("station_id", "").strip()
     if service_id is None or db.session.get(Service, service_id) is None:
         flash("Choose a valid PC type before calling the next ticket.", "warning")
@@ -305,14 +369,7 @@ def call_next():
 
 @app.post("/staff/stations/<station_id>/toggle")
 def toggle_station(station_id):
-    station = db.session.scalar(
-        db.select(Station)
-        .where(Station.id == station_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    if station is None:
-        abort(404)
+    station = locked_station(station_id)
     assigned = db.session.scalar(
         db.select(Ticket.id)
         .where(Ticket.station_id == station_id, Ticket.status == "called")
@@ -331,7 +388,7 @@ def toggle_station(station_id):
 @app.post("/staff/stations")
 def station_create():
     station_id = request.form.get("station_id", "").strip().upper()
-    service_id = request.form.get("service_id", type=int)
+    service_id = request.form.get("service_id", type=db_id)
     service = db.session.get(Service, service_id) if service_id else None
     if not re.fullmatch(r"PC-[0-9]{2}", station_id):
         flash("Enter a PC ID in the format PC-05.", "danger")
@@ -352,8 +409,8 @@ def station_create():
 
 @app.post("/staff/stations/<station_id>/type")
 def station_set_type(station_id):
-    station = db.get_or_404(Station, station_id)
-    service_id = request.form.get("service_id", type=int)
+    station = locked_station(station_id)
+    service_id = request.form.get("service_id", type=db_id)
     service = db.session.get(Service, service_id) if service_id else None
     if service is None or not service.active:
         flash("Choose an active PC type.", "danger")
@@ -370,14 +427,15 @@ def station_set_type(station_id):
 def staff_action(ticket_id, action):
     if action not in ("serve", "no-show"):
         abort(404)
-    ticket = db.get_or_404(Ticket, ticket_id)
-    service_id = request.form.get("service_id", type=int)
+    ticket = locked_ticket(ticket_id)
+    service_id = request.form.get("service_id", type=db_id)
+    outcome = "served" if action == "serve" else "no-show"
     if ticket.status != "called":
-        flash(f"Call ticket #{ticket_id} before marking it served.", "warning")
+        flash(f"Call ticket #{ticket_id} before marking it {outcome}.", "warning")
     else:
-        ticket.status = "served" if action == "serve" else "no-show"
-        if action == "no-show" and ticket.station is not None:
-            ticket.station.status = "free"
+        ticket.status = outcome
+        if action == "no-show":
+            locked_station(ticket.station_id).status = "free"
         db.session.commit()
         flash(f"Ticket #{ticket_id} marked {ticket.status}.", "info")
     return redirect(url_for("staff_dashboard", service_id=service_id))
@@ -385,9 +443,9 @@ def staff_action(ticket_id, action):
 
 @app.post("/staff/tickets/<int:ticket_id>/delete")
 def delete_ticket(ticket_id):
-    ticket = db.get_or_404(Ticket, ticket_id)
-    if ticket.station is not None and ticket.status == "called":
-        ticket.station.status = "free"
+    ticket = locked_ticket(ticket_id)
+    if ticket.status == "called":
+        locked_station(ticket.station_id).status = "free"
     db.session.delete(ticket)
     db.session.commit()
     flash(f"Ticket #{ticket_id} was deleted.", "warning")
@@ -444,9 +502,14 @@ def service_delete(service_id):
     if service.stations:
         flash(f"“{service.name}” has assigned PCs, so it cannot be deleted. Reassign them or turn the type off.", "danger")
         return redirect(url_for("services_list"))
+    name = service.name
     db.session.delete(service)
-    db.session.commit()
-    flash(f"PC type “{service.name}” deleted.", "warning")
+    try:
+        db.session.commit()
+        flash(f"PC type “{name}” deleted.", "warning")
+    except IntegrityError:
+        db.session.rollback()
+        flash(f"“{name}” is now in use, so it cannot be deleted.", "danger")
     return redirect(url_for("services_list"))
 
 
@@ -466,6 +529,7 @@ def ticket(ticket_id):
             "called": "text-bg-success",
             "served": "text-bg-secondary",
             "no-show": "text-bg-danger",
+            "left": "text-bg-secondary",
         },
         held_until=current_ticket.held_until,
         hold_expired=current_ticket.hold_expired,
@@ -474,10 +538,10 @@ def ticket(ticket_id):
 
 @app.post("/queue/<int:ticket_id>/leave")
 def leave_queue(ticket_id):
-    current_ticket = db.get_or_404(Ticket, ticket_id)
+    current_ticket = locked_ticket(ticket_id)
     if current_ticket.status in ("waiting", "called", "on-hold"):
-        if current_ticket.status == "called" and current_ticket.station is not None:
-            current_ticket.station.status = "free"
+        if current_ticket.status == "called":
+            locked_station(current_ticket.station_id).status = "free"
         current_ticket.status = "left"
         current_ticket.held_until = None
         current_ticket.left_at = datetime.now().astimezone()
@@ -492,7 +556,7 @@ def leave_queue(ticket_id):
 
 @app.post("/queue/<int:ticket_id>/hold")
 def hold_queue_place(ticket_id):
-    current_ticket = db.get_or_404(Ticket, ticket_id)
+    current_ticket = locked_ticket(ticket_id)
     if current_ticket.status == "waiting":
         current_ticket.status = "on-hold"
         current_ticket.held_until = datetime.now().astimezone() + HOLD_DURATION
@@ -505,7 +569,7 @@ def hold_queue_place(ticket_id):
 
 @app.post("/queue/<int:ticket_id>/resume")
 def resume_queue_place(ticket_id):
-    current_ticket = db.get_or_404(Ticket, ticket_id)
+    current_ticket = locked_ticket(ticket_id)
     if current_ticket.status == "on-hold":
         current_ticket.status = "waiting"
         current_ticket.held_until = None

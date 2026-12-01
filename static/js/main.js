@@ -1,5 +1,14 @@
 const joinForm = document.getElementById("join-form");
 if (joinForm) {
+  const joinButton = joinForm.querySelector("button[type=submit]");
+  const joinLabel = joinButton ? joinButton.textContent : "";
+  // Coming back with the browser's Back button restores the page as it was left.
+  window.addEventListener("pageshow", () => {
+    if (joinButton) {
+      joinButton.disabled = false;
+      joinButton.textContent = joinLabel;
+    }
+  });
   joinForm.addEventListener("submit", () => {
     const button = joinForm.querySelector("button[type=submit]");
     if (button) {
@@ -31,6 +40,7 @@ if (liveStatus) {
     called: "text-bg-success",
     served: "text-bg-secondary",
     "no-show": "text-bg-danger",
+    left: "text-bg-secondary",
   };
 
   async function refreshStatus() {
@@ -51,6 +61,8 @@ if (liveStatus) {
         position.textContent = `Your place is on hold until ${data.held_until}.`;
       } else if (data.status === "served") {
         position.textContent = `Your session has started${data.station_id ? ` at ${data.station_id}` : ""}`;
+      } else if (data.status === "left") {
+        position.textContent = "You left the queue. You can join again whenever you're ready.";
       } else {
         if (data.hold_expired) {
           position.textContent = "Your hold has expired, but you can join the queue again whenever you're ready.";

@@ -13,7 +13,7 @@
 | ID | Requirement | Priority | Stores data? | Status |
 | --- | --- | --- | --- | --- |
 | FR-01 ★ | A customer can join the queue for one PC using a nickname, an optional phone number, and a selected PC type (Standard or VIP). | Must | Yes | Built (Week 4) · Built (Week 6) |
-| FR-02 | A customer can see their ticket number, current status and number of waiting tickets ahead of them. | Must | Yes | Built (Week 3) · Built (Week 6) |
+| FR-02 | A customer can see their ticket number, current status and place in line among waiting tickets of their PC type. | Must | Yes | Built (Week 3) · Built (Week 6) |
 | FR-03 ★ | A customer can see how many Standard and VIP PCs are open and when that availability was last updated. | Must | Yes | Built (Week 4) · Built (Week 6) |
 | FR-04 ★ | Staff can view tickets in order, assign a free PC of the matching type to the oldest waiting customer in that type's queue, call that customer, and mark a called ticket served or no-show. | Must | Yes | Built (Week 4) · Built (Week 6) |
 | FR-05 ★ | Staff can mark each PC free or busy, and Mito calculates the open-PC count from those station states. | Must | Yes | Built (Week 3) · Built (Week 6) |
