@@ -17,6 +17,7 @@ from flask import (
     url_for,
 )
 from flask_migrate import Migrate
+from api import api
 from models import Service, Station, Ticket, db
 from queries import (
     daily_summary,
@@ -45,6 +46,7 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+app.register_blueprint(api)
 
 HOLD_DURATION = timedelta(minutes=10)
 PH_TIME = timezone(timedelta(hours=8))
