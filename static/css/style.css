@@ -30,6 +30,7 @@ body {
 
 .font-logo {
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 900 !important;
   letter-spacing: -0.04em;
 }
 
@@ -58,7 +59,7 @@ samp {
 
 .navbar {
   min-height: 4.25rem;
-  background: var(--mito-paper) !important;
+  background: var(--mito-ink) !important;
 }
 
 .workflow-note {
@@ -88,14 +89,18 @@ samp {
 }
 
 .navbar-brand {
-  color: var(--mito-ink);
+  color: white;
+}
+
+.navbar :focus-visible {
+  outline-color: white !important;
 }
 
 .navbar-nav .nav-link {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  color: var(--mito-muted);
+  color: white;
   border-bottom: 2px solid transparent;
   letter-spacing: 0.08em;
   font-size: 0.75rem;
@@ -103,11 +108,11 @@ samp {
 
 .navbar-nav .nav-link:hover,
 .navbar-nav .nav-link.active {
-  color: var(--mito-ink);
+  color: white;
 }
 
 .navbar-nav .nav-link.active {
-  border-bottom-color: var(--mito-ink);
+  border-bottom-color: white;
 }
 
 .navbar-toggler {
@@ -303,7 +308,7 @@ h3,
   }
 
   .navbar-nav .nav-link.active {
-    border-bottom-color: var(--mito-ink);
+    border-bottom: 2px solid white;
   }
 
   .queue-filter {

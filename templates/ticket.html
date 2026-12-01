@@ -5,7 +5,6 @@
 {% block content %}
 <section class="mx-auto" style="max-width: 1100px">
   <header class="section-rule mb-4 mb-lg-5">
-    <p class="eyebrow mb-2">Your place in line</p>
     <h1 class="h2 fw-bold mb-1">My place</h1>
     <p class="text-secondary mb-0">One player · {{ service.name }}</p>
     <p class="small text-secondary mb-0 mt-2">Joined {{ ticket.created_at|local }}</p>
@@ -13,14 +12,13 @@
 
   <div class="row g-4 g-lg-5 align-items-stretch">
     <div class="col-12 col-lg-5 d-flex flex-column justify-content-center">
-      <p class="eyebrow mb-2">Mito ticket</p>
       <p class="ticket-number font-mono fw-bold mb-3">#{{ ticket.id }}</p>
       <p class="h4 fw-semibold mb-0">{{ ticket.nickname }}</p>
     </div>
     <div class="col-12 col-lg-7">
       <div id="live-status" data-status-url="{{ url_for('ticket_status', ticket_id=ticket.id) }}"
            aria-live="polite" aria-atomic="true" class="ticket-status-panel p-4 p-lg-5 mb-3">
-        <p class="eyebrow mb-3">Current status</p>
+
           <p class="mb-2"><span class="visually-hidden">Status: </span>
             <span id="ticket-status" class="badge {{ status_classes[ticket.status] }} fs-6">{{ ticket.status }}</span>
           </p>
@@ -39,7 +37,7 @@
           {% endif %}
       </div>
       <p id="hold-note" class="workflow-note p-3 mb-4" {% if ticket.status != "on-hold" %}hidden{% endif %}>Staff can call other ready tickets while you pause. Resume before the hold expires to return to your original ticket order.</p>
-      <p id="queue-note" class="workflow-note p-3 mb-4" {% if ticket.status == "on-hold" %}hidden{% endif %}>Staff at Arena update PC availability and assign a PC to each ticket; Mito does not assign PCs automatically. Keep this page open; Mito updates it when staff call you.</p>
+      <p id="queue-note" class="workflow-note p-3 mb-4" {% if ticket.status == "on-hold" %}hidden{% endif %}>Keep this page open. Your position updates automatically, and the page will show your assigned PC if you are called.</p>
         <form id="hold-action" method="post" action="{{ url_for('hold_queue_place', ticket_id=ticket.id) }}" class="mb-3" {% if ticket.status != "waiting" %}hidden{% endif %}>
             <button class="btn btn-outline-primary w-100 text-wrap py-3 px-4" type="submit">Hold my place for 10 minutes</button>
         </form>
