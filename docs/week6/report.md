@@ -8,7 +8,7 @@
 - **Student ID:** 2024-0064
 - **Section:** CS3B
 - **Date:** December 2, 2026
-- **Pull request:** Pending publication
+- **Pull request:** https://github.com/calvynddb/ccc181/pull/18
 
 ## Plan
 
